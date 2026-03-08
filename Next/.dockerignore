@@ -1,0 +1,8 @@
+.git
+.next
+node_modules
+.env
+.env.local
+.turbo
+npm-debug.log
+pnpm-debug.log

@@ -1,0 +1,50 @@
+@baseUrl = http://localhost:3000
+@accessToken = replace-with-jwt
+@guestId = guest-object-id-here
+@guestEmail = partner.user%40example.com
+
+### Invite guest and ensure target app role assignment
+POST {{baseUrl}}/api/guests/invite
+Authorization: Bearer {{accessToken}}
+content-type: application/json
+
+{
+  "email": "partner.user@example.com",
+  "displayName": "Partner User",
+  "sendInvitationMessage": true,
+  "roleValues": ["RealApp.Dispatcher"],
+  "idempotencyKey": "guest-onboard-001"
+}
+
+### Redrive guest redemption
+POST {{baseUrl}}/api/guests/{{guestId}}/redrive
+Authorization: Bearer {{accessToken}}
+content-type: application/json
+
+{
+  "sendInvitationMessage": true
+}
+
+### Lookup guest by email
+GET {{baseUrl}}/api/guests/by-email/{{guestEmail}}
+Authorization: Bearer {{accessToken}}
+
+### Ensure app role assignments
+POST {{baseUrl}}/api/role-assignments/ensure
+Authorization: Bearer {{accessToken}}
+content-type: application/json
+
+{
+  "entraUserId": "{{guestId}}",
+  "roleValues": ["RealApp.Admin", "RealApp.Dispatcher"]
+}
+
+### List target application roles
+GET {{baseUrl}}/api/target-app/roles
+Authorization: Bearer {{accessToken}}
+
+### Liveness
+GET {{baseUrl}}/api/health
+
+### Readiness
+GET {{baseUrl}}/api/ready

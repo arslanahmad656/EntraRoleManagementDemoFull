@@ -1,0 +1,22 @@
+export const APP_ROLES = {
+  ADMIN: "RealApp.Admin",
+  DISPATCHER: "RealApp.Dispatcher",
+  OPERATIONS: "RealApp.Operations",
+  VIEWER: "RealApp.Viewer",
+} as const;
+
+export const ADMIN_CAPABILITY_ROLES = [APP_ROLES.ADMIN];
+export const VIEWER_READ_ROLES = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.DISPATCHER,
+  APP_ROLES.OPERATIONS,
+  APP_ROLES.VIEWER,
+];
+export const OPERATIONS_FEATURE_ROLES = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.OPERATIONS,
+];
+export const DISPATCH_WRITE_ROLES = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.DISPATCHER,
+];

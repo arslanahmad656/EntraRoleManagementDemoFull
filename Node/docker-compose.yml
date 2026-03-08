@@ -1,0 +1,33 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    ports:
+      - '${PORT:-3000}:3000'
+    command: >
+      sh -c "pnpm prisma migrate deploy && node dist/app/server.js"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: entra_orchestration
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d entra_orchestration']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  postgres-data:

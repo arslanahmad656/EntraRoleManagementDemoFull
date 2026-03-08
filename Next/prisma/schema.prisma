@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  PendingActivation
+  Active
+  Suspended
+  Disabled
+}
+
+enum OrderStatus {
+  Draft
+  Confirmed
+  Packed
+  ReadyForDispatch
+  InTransit
+  Delivered
+  OnHold
+  Cancelled
+}
+
+enum DispatchJobStatus {
+  Queued
+  Assigned
+  Loading
+  InTransit
+  Delivered
+  Delayed
+  Cancelled
+}
+
+enum DriverStatus {
+  Available
+  Assigned
+  OffDuty
+  Inactive
+}
+
+enum AuditSeverity {
+  Info
+  Warning
+  Critical
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  preferredUsername String?
+  displayName       String?
+  entraTenantId     String?
+  entraObjectId     String?
+  status            UserStatus         @default(PendingActivation)
+  invitedAt         DateTime?
+  lastLoginAt       DateTime?
+  activatedAt       DateTime?
+  suspendedAt       DateTime?
+  disabledAt        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  roleSnapshots     UserRoleSnapshot[]
+  orderNotes        OrderNote[]
+  auditEvents       AuditEvent[]       @relation("AuditActor")
+
+  @@unique([entraTenantId, entraObjectId])
+  @@index([status])
+}
+
+model UserRoleSnapshot {
+  id         String   @id @default(cuid())
+  userId     String
+  roles      String[]
+  capturedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, capturedAt])
+}
+
+model Customer {
+  id           String   @id @default(cuid())
+  name         String
+  accountCode  String   @unique
+  contactEmail String
+  phone        String?
+  city         String?
+  region       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+}
+
+model Order {
+  id                  String        @id @default(cuid())
+  orderNumber         String        @unique
+  customerId          String
+  status              OrderStatus   @default(Confirmed)
+  priority            Int           @default(3)
+  originCity          String
+  destinationCity     String
+  scheduledDispatchAt DateTime?
+  promisedDeliveryAt  DateTime?
+  totalAmount         Decimal       @db.Decimal(10, 2)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  customer            Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  dispatchJobs        DispatchJob[]
+  notes               OrderNote[]
+
+  @@index([status])
+  @@index([customerId])
+}
+
+model DispatchJob {
+  id                 String            @id @default(cuid())
+  jobNumber          String            @unique
+  orderId            String
+  driverId           String?
+  status             DispatchJobStatus @default(Queued)
+  plannedDepartureAt DateTime?
+  actualDepartureAt  DateTime?
+  etaAt              DateTime?
+  completedAt        DateTime?
+  lastCheckpoint     String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  order              Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  driver             Driver?           @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model Driver {
+  id            String       @id @default(cuid())
+  driverCode    String       @unique
+  name          String
+  phone         String
+  vehicleNumber String
+  status        DriverStatus @default(Available)
+  currentRegion String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  dispatchJobs  DispatchJob[]
+}
+
+model OrderNote {
+  id           String   @id @default(cuid())
+  orderId      String
+  authorUserId String
+  body         String
+  createdAt    DateTime @default(now())
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  author       User     @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+}
+
+model AuditEvent {
+  id          String        @id @default(cuid())
+  actorUserId String?
+  actorEmail  String?
+  action      String
+  entityType  String
+  entityId    String?
+  summary     String
+  severity    AuditSeverity @default(Info)
+  metadata    Json?
+  createdAt   DateTime      @default(now())
+  actor       User?         @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}

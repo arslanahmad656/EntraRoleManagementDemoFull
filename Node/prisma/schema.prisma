@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OperationStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum OperationType {
+  INVITE_GUEST
+  REDRIVE_GUEST
+  ENSURE_ROLE_ASSIGNMENTS
+}
+
+model OrchestrationRequest {
+  id             String          @id @default(uuid())
+  idempotencyKey String?         @map("idempotency_key")
+  operationType  OperationType   @map("operation_type")
+  requestedBy    String          @map("requested_by")
+  payloadJson    Json            @map("payload_json")
+  status         OperationStatus
+  resultJson     Json?           @map("result_json")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("orchestration_requests")
+  @@unique([idempotencyKey, operationType], map: "orchestration_requests_idempotency_operation_key")
+}
+
+model GuestLinkage {
+  id                              String   @id @default(uuid())
+  externalEmail                   String   @unique @map("external_email")
+  entraUserId                     String   @unique @map("entra_user_id")
+  invitedUserEmail                String?  @map("invited_user_email")
+  userType                        String?  @map("user_type")
+  externalUserState               String?  @map("external_user_state")
+  externalUserStateChangeDateTime DateTime? @map("external_user_state_change_date_time") @db.Timestamptz(6)
+  lastInvitationSentAt            DateTime? @map("last_invitation_sent_at") @db.Timestamptz(6)
+  lastRedriveAt                   DateTime? @map("last_redrive_at") @db.Timestamptz(6)
+  createdAt                       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("guest_linkages")
+}
+
+model AppRoleGrant {
+  id                 String   @id @default(uuid())
+  entraUserId        String   @map("entra_user_id")
+  targetAppObjectId  String   @map("target_app_object_id")
+  targetAppRoleId    String   @map("target_app_role_id")
+  targetAppRoleValue String   @map("target_app_role_value")
+  grantedAt          DateTime @default(now()) @map("granted_at") @db.Timestamptz(6)
+  lastVerifiedAt     DateTime @map("last_verified_at") @db.Timestamptz(6)
+
+  @@map("app_role_grants")
+  @@unique([entraUserId, targetAppObjectId, targetAppRoleId], map: "app_role_grants_user_object_role_key")
+}
+
+model AuditEvent {
+  id            String   @id @default(uuid())
+  correlationId String   @map("correlation_id")
+  eventType     String   @map("event_type")
+  severity      String
+  payloadJson   Json     @map("payload_json")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("audit_events")
+}
